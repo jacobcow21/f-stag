@@ -98,6 +98,23 @@ ng serve
 
 ---
 
+## What's Next
+
+Feature work is tracked in [docs/plans/active/features.md](docs/plans/active/features.md). Immediate priorities:
+
+1. **xG model v1** — train logistic regression on the ingested shot data (`feature/xg-model` branch)
+2. **Players route** — implement the MongoDB query in `backend/app/routes/players.py`
+3. **Matches frontend** — wire the `Matches` component to the `/matches` API endpoint
+4. **Methodology docs** — fill in `docs/xg_methodology.md` once the model is trained
+
+Open infrastructure decisions (see [docs/plans/tech-debt.md](docs/plans/tech-debt.md)):
+- Add GitHub Actions CI running `scripts/docs-check` on every PR
+- Switch to OS-assigned ports for parallel agent worktrees
+- Define measurable golden principles in `docs/plans/quality.md`
+- Set a doc-gardening cadence
+
+---
+
 ## Data
 
 Data sourced from [StatsBomb Open Data](https://github.com/statsbomb/open-data) under the [StatsBomb Open Data License](https://github.com/statsbomb/open-data/blob/master/LICENSE.pdf). All data is free for public, educational, and non-commercial use with attribution.
