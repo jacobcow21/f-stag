@@ -1,0 +1,307 @@
+#!/usr/bin/env python3
+"""
+docs-check — mechanical doc-health checker for soccer-tactical-analytics.
+
+Fails on:
+  1. Broken relative markdown links  ([text](path))
+  2. Backtick-quoted file paths that do not exist  (`path/to/file.ext`)
+  3. Task-runner commands that do not exist
+  4. Prose doc references to .md files that no tracked file matches
+  5. Tracked .md files missing from docs/index.md
+  6. Reviewed dates in docs/index.md older than 90 days
+
+Every failure prints: PATH:LINE: ERROR — what to do next.
+Exit 0 = clean. Exit 1 = at least one failure.
+"""
+
+import datetime
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).parent.parent
+DOCS_INDEX = ROOT / "docs" / "index.md"
+MAX_REVIEW_AGE_DAYS = 90
+# Try these bases when resolving a path that starts with a known module prefix
+ALT_BASES = [ROOT / "backend", ROOT / "frontend" / "src"]
+
+failures: list[str] = []
+
+
+def fail(path: Path, line: int, msg: str, fix: str) -> None:
+    rel = path.relative_to(ROOT)
+    failures.append(f"{rel}:{line}: {msg} — {fix}")
+
+
+# ---------------------------------------------------------------------------
+# Git helpers
+# ---------------------------------------------------------------------------
+
+def tracked_md_files() -> list[Path]:
+    result = subprocess.run(
+        ["git", "ls-files"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    return [ROOT / line for line in result.stdout.splitlines() if line.endswith(".md")]
+
+
+def all_tracked_files() -> set[Path]:
+    result = subprocess.run(
+        ["git", "ls-files"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    return {ROOT / line for line in result.stdout.splitlines()}
+
+
+def path_exists_anywhere(candidate: str) -> bool:
+    """Return True if candidate resolves under ROOT or any ALT_BASE."""
+    for base in [ROOT] + ALT_BASES:
+        p = (base / candidate).resolve()
+        try:
+            p.relative_to(base.resolve())
+            if p.exists():
+                return True
+        except ValueError:
+            pass
+    return False
+
+
+# ---------------------------------------------------------------------------
+# Check 1: broken relative markdown links
+# ---------------------------------------------------------------------------
+
+LINK_RE = re.compile(r'\[(?:[^\]]*)\]\(([^)#\s]+?)(?:#[^)]*)?\)')
+
+
+def check_broken_links(md_files: list[Path]) -> None:
+    for path in md_files:
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for lineno, line in enumerate(lines, 1):
+            for match in LINK_RE.finditer(line):
+                target = match.group(1).strip()
+                if target.startswith(("http://", "https://", "mailto:")):
+                    continue
+                resolved = (path.parent / target).resolve()
+                if not resolved.exists():
+                    fail(path, lineno,
+                         f"broken link → `{target}`",
+                         "fix the path or create the target file")
+
+
+# ---------------------------------------------------------------------------
+# Check 2: backtick-quoted file paths that don't exist
+#
+# Only flags paths that have a known file extension — not bare directories or
+# git branch names. Tries ROOT and backend/ as bases.
+# ---------------------------------------------------------------------------
+
+# Match `something/with/slashes` inside backticks
+BACKTICK_PATH_RE = re.compile(r'`([^`]+/[^`]+)`')
+
+# Known file extensions that mark a backtick string as a file reference
+FILE_EXTENSIONS = {
+    ".py", ".ts", ".js", ".json", ".md", ".txt", ".sh", ".yml", ".yaml",
+    ".html", ".scss", ".css", ".toml", ".cfg", ".ini", ".lock", ".env",
+    ".parquet", ".pkl", ".joblib", ".h5", ".pt", ".onnx",
+}
+
+# Skip these prefix patterns — they are URIs, version strings, or examples
+SKIP_BACKTICK = re.compile(
+    r'^(https?://|mongodb\+srv://|[a-z][a-z0-9+\-.]+://|\d+\.\d+)'
+)
+
+# Files exempt from backtick-path checking (scaffold/vendor readmes)
+BACKTICK_EXEMPT_FILES = {
+    Path("frontend/README.md"),
+}
+
+
+def has_file_extension(candidate: str) -> bool:
+    suffix = Path(candidate.rstrip("/")).suffix
+    return suffix in FILE_EXTENSIONS
+
+
+def check_backtick_paths(md_files: list[Path]) -> None:
+    for path in md_files:
+        if path.relative_to(ROOT) in BACKTICK_EXEMPT_FILES:
+            continue
+        lines = path.read_text(encoding="utf-8").splitlines()
+        in_code_block = False
+        for lineno, line in enumerate(lines, 1):
+            stripped = line.lstrip()
+            if stripped.startswith("```"):
+                in_code_block = not in_code_block
+            if in_code_block or stripped.startswith("    "):
+                continue
+            for match in BACKTICK_PATH_RE.finditer(line):
+                candidate = match.group(1).strip()
+                if SKIP_BACKTICK.search(candidate):
+                    continue
+                # Only check paths with a file extension — not bare dirs or branch names
+                if not has_file_extension(candidate):
+                    continue
+                if candidate.startswith(("/", "~")):
+                    continue
+                if not path_exists_anywhere(candidate):
+                    fail(path, lineno,
+                         f"backtick path does not exist: `{candidate}`",
+                         "create the file or remove the backtick reference")
+
+
+# ---------------------------------------------------------------------------
+# Check 3: task-runner commands
+# ---------------------------------------------------------------------------
+
+REQUIRED_COMMANDS = [
+    ("uvicorn", "install with: pip install uvicorn[standard]"),
+    ("ng", "install with: cd frontend && npm install"),
+    ("pytest", "install with: pip install -r backend/requirements-dev.txt"),
+    ("python3", "install Python 3"),
+]
+
+
+def check_commands() -> None:
+    import shutil
+    for cmd, fix in REQUIRED_COMMANDS:
+        if shutil.which(cmd) is None:
+            venv_bin = ROOT / "backend" / ".venv" / "bin" / cmd
+            if not venv_bin.exists():
+                failures.append(
+                    f"scripts/docs-check:0: command not found: `{cmd}` — {fix}"
+                )
+
+
+# ---------------------------------------------------------------------------
+# Check 4: prose references to .md files that don't exist
+#
+# Looks for doc/PATH.md patterns in prose (not inside markdown link targets).
+# Skips matches that appear inside markdown link syntax [text](target).
+# ---------------------------------------------------------------------------
+
+# Match docs/path.md or ALLCAPS.md at a word boundary, not inside link targets.
+# Requires a word boundary before the match and negative lookbehind for (.
+DOC_REF_RE = re.compile(r'(?<![(\[A-Z])`?(docs/[^\s`\)\]\[]+\.md|[A-Z]{2,}\.md)`?')
+
+# Files exempt from prose doc reference checking (agent prompts with example text)
+DOC_REF_EXEMPT_FILES = {
+    Path(".claude/agents/reviewer.md"),
+    Path(".claude/agents/doc-gardener.md"),
+}
+
+
+def check_prose_doc_references(md_files: list[Path], tracked: set[Path]) -> None:
+    tracked_rel = {f.relative_to(ROOT) for f in tracked}
+    for path in md_files:
+        if path.relative_to(ROOT) in DOC_REF_EXEMPT_FILES:
+            continue
+        lines = path.read_text(encoding="utf-8").splitlines()
+        in_code_block = False
+        for lineno, line in enumerate(lines, 1):
+            stripped = line.lstrip()
+            if stripped.startswith("```"):
+                in_code_block = not in_code_block
+            if in_code_block:
+                continue
+            for match in DOC_REF_RE.finditer(line):
+                ref = match.group(1)
+                ref_path = Path(ref)
+                if ref_path not in tracked_rel and not (ROOT / ref_path).exists():
+                    fail(path, lineno,
+                         f"prose references `{ref}` but no such tracked file exists",
+                         "create the file or remove the reference")
+
+
+# ---------------------------------------------------------------------------
+# Check 5: tracked .md files missing from docs/index.md
+# ---------------------------------------------------------------------------
+
+INDEX_EXEMPTIONS = {
+    Path("frontend/README.md"),  # Angular scaffold README — listed separately
+}
+
+
+def check_index_coverage(md_files: list[Path]) -> None:
+    if not DOCS_INDEX.exists():
+        failures.append(
+            "docs/index.md:0: docs/index.md does not exist — create it (see AGENTS.md)"
+        )
+        return
+    index_text = DOCS_INDEX.read_text(encoding="utf-8")
+    for path in md_files:
+        rel = path.relative_to(ROOT)
+        if rel == Path("docs/index.md"):
+            continue
+        if rel in INDEX_EXEMPTIONS:
+            continue
+        if str(rel) not in index_text and rel.name not in index_text:
+            fail(DOCS_INDEX, 0,
+                 f"tracked file `{rel}` is not listed in docs/index.md",
+                 "add a row for this document in docs/index.md")
+
+
+# ---------------------------------------------------------------------------
+# Check 6: Reviewed dates older than 90 days
+# ---------------------------------------------------------------------------
+
+DATE_ROW_RE = re.compile(
+    r'\|\s*\[.*?\]\(.*?\)\s*\|.*?\|\s*((?:edited|read)\s+(\d{4}-\d{2}-\d{2}))\s*\|'
+)
+TODAY = datetime.date.today()
+
+
+def check_review_dates() -> None:
+    if not DOCS_INDEX.exists():
+        return
+    lines = DOCS_INDEX.read_text(encoding="utf-8").splitlines()
+    for lineno, line in enumerate(lines, 1):
+        m = DATE_ROW_RE.search(line)
+        if not m:
+            continue
+        date_str = m.group(2)
+        try:
+            reviewed = datetime.date.fromisoformat(date_str)
+        except ValueError:
+            fail(DOCS_INDEX, lineno,
+                 f"invalid date format `{date_str}`",
+                 "use YYYY-MM-DD format")
+            continue
+        age = (TODAY - reviewed).days
+        if age > MAX_REVIEW_AGE_DAYS:
+            fail(DOCS_INDEX, lineno,
+                 f"document reviewed {age} days ago (>{MAX_REVIEW_AGE_DAYS})",
+                 "run a gardening pass on this document and update the date")
+
+
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
+
+def main() -> int:
+    tracked = all_tracked_files()
+    md_files = tracked_md_files()
+
+    check_broken_links(md_files)
+    check_backtick_paths(md_files)
+    check_commands()
+    check_prose_doc_references(md_files, tracked)
+    check_index_coverage(md_files)
+    check_review_dates()
+
+    if failures:
+        print("docs-check: FAILED\n")
+        for f in sorted(failures):
+            print(f"  {f}")
+        print(f"\n{len(failures)} failure(s). Fix all before pushing.")
+        return 1
+
+    print(f"docs-check: OK ({len(md_files)} markdown files checked)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

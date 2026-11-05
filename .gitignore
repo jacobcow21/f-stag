@@ -60,3 +60,7 @@ Thumbs.db
 # Logs
 *.log
 npm-debug.log*
+
+# Agent config — override global gitignore so settings are versioned
+!.claude/settings.local.json
+!.claude/agents/

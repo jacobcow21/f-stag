@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git add backend/*)",
+      "Bash(git add frontend/*)",
+      "Bash(git add docs/*)",
+      "Bash(git add scripts/*)",
+      "Bash(git add AGENTS.md)",
+      "Bash(git add CLAUDE.md)",
+      "Bash(git add README.md)",
+      "Bash(git add .claude/settings.local.json)",
+      "Bash(git add .gitignore)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(backend/.env)",
+      "Read(backend/.env.*)",
+      "Write(.env)",
+      "Write(.env.*)",
+      "Write(backend/.env)",
+      "Write(backend/.env.*)"
+    ]
+  }
+}
