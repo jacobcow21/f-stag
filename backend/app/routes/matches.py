@@ -1,34 +1,37 @@
-from pathlib import Path
-
-import pandas as pd
 from fastapi import APIRouter, HTTPException
+
+from app.data.loader import get_match_events, get_matches
 
 router = APIRouter(prefix="/matches", tags=["matches"])
 
-PROCESSED_DIR = Path(__file__).parents[3] / "data" / "processed"
-
-
-def _load_matches_df(competition_id: int = 11, season_id: int = 27) -> pd.DataFrame:
-    path = PROCESSED_DIR / f"matches_comp{competition_id}_season{season_id}.parquet"
-    if not path.exists():
-        raise HTTPException(
-            status_code=404,
-            detail=f"No match data found for competition={competition_id} season={season_id}. "
-            "Run: python -m ml.pipeline.load_matches",
-        )
-    return pd.read_parquet(path)
-
 
 @router.get("/")
-async def list_matches(competition_id: int = 11, season_id: int = 27):
-    df = _load_matches_df(competition_id, season_id)
+def list_matches():
+    df = get_matches()
     return {"matches": df.to_dict(orient="records")}
 
 
 @router.get("/{match_id}")
-async def get_match(match_id: int, competition_id: int = 11, season_id: int = 27):
-    df = _load_matches_df(competition_id, season_id)
-    match = df[df["match_id"] == match_id]
-    if match.empty:
-        raise HTTPException(status_code=404, detail=f"Match {match_id} not found")
-    return match.iloc[0].to_dict()
+def get_match(match_id: int):
+    matches = get_matches()
+    row = matches[matches["match_id"] == match_id]
+    if row.empty:
+        raise HTTPException(status_code=404, detail="Match not found")
+
+    events = get_match_events(match_id)
+    event_summary = {}
+    if not events.empty:
+        type_counts = events["type"].value_counts().to_dict()
+        event_summary = {
+            "total_events": len(events),
+            "shots": type_counts.get("Shot", 0),
+            "passes": type_counts.get("Pass", 0),
+            "carries": type_counts.get("Carry", 0),
+            "dribbles": type_counts.get("Dribble", 0),
+            "pressures": type_counts.get("Pressure", 0),
+        }
+
+    return {
+        "match": row.iloc[0].to_dict(),
+        "event_summary": event_summary,
+    }
