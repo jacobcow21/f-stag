@@ -8,6 +8,7 @@ import { ApiService, Match, MatchDetail } from '../../services/api.service';
   selector: 'app-matches',
   imports: [CommonModule, RouterLink],
   templateUrl: './matches.html',
+  styleUrl: './matches.scss',
 })
 export class Matches implements OnInit {
   private route = inject(ActivatedRoute);

@@ -1,47 +1,70 @@
-<section>
-  <a routerLink="/players">&larr; All Players</a>
+<div *ngIf="loading" class="loading-state">Loading players…</div>
+<div *ngIf="error" class="error-state">{{ error }}</div>
 
-  <div *ngIf="loading">Loading...</div>
-  <div *ngIf="error">{{ error }}</div>
+<!-- Player list -->
+<ng-container *ngIf="!playerId && !loading && !error">
+  <div class="page-header">
+    <h2>Players</h2>
+    <p>La Liga 2020/21 · Season stats aggregated from match events</p>
+  </div>
 
-  <!-- Player list -->
-  <ng-container *ngIf="!playerId && !loading && !error">
-    <h2>Players — La Liga 2020/21</h2>
+  <div class="card" style="padding: 0; overflow: hidden;">
     <table>
       <thead>
         <tr>
           <th>Player</th>
           <th>Team</th>
-          <th>Events</th>
+          <th style="text-align:right">Events</th>
         </tr>
       </thead>
       <tbody>
         <tr *ngFor="let p of players">
           <td>
-            <a [routerLink]="['/players', p.player_id]">{{ p.player }}</a>
+            <a [routerLink]="['/players', p.player_id]" class="player-link">{{ p.player }}</a>
           </td>
-          <td>{{ p.team }}</td>
-          <td>{{ p.event_count }}</td>
+          <td class="text-muted">{{ p.team }}</td>
+          <td style="text-align:right">
+            <span class="badge">{{ p.event_count }}</span>
+          </td>
         </tr>
       </tbody>
     </table>
-  </ng-container>
+  </div>
+</ng-container>
 
-  <!-- Player detail -->
-  <ng-container *ngIf="playerId && detail && !loading">
-    <h2>{{ detail.player }}</h2>
-    <p>{{ detail.team }}</p>
+<!-- Player detail -->
+<ng-container *ngIf="playerId && detail && !loading">
+  <a routerLink="/players" class="back-link">← All Players</a>
 
-    <h3>Season Stats</h3>
-    <table>
-      <thead><tr><th>Stat</th><th>Total</th></tr></thead>
-      <tbody>
-        <tr><td>Shots</td><td>{{ detail.stats.shots }}</td></tr>
-        <tr><td>Goals</td><td>{{ detail.stats.goals }}</td></tr>
-        <tr><td>Passes</td><td>{{ detail.stats.passes }}</td></tr>
-        <tr><td>Key Passes</td><td>{{ detail.stats.key_passes }}</td></tr>
-        <tr><td>Dribbles Completed</td><td>{{ detail.stats.dribbles_completed }}</td></tr>
-      </tbody>
-    </table>
-  </ng-container>
-</section>
+  <div class="player-header card">
+    <div class="player-header__avatar">{{ detail.player | slice:0:2 | uppercase }}</div>
+    <div>
+      <h2 class="player-header__name">{{ detail.player }}</h2>
+      <span class="badge">{{ detail.team }}</span>
+    </div>
+  </div>
+
+  <h3 style="margin: 1.5rem 0 0.9rem;">Season Stats</h3>
+  <div class="stat-grid">
+    <div class="stat-card stat-card--red">
+      <div class="stat-value">{{ detail.stats.goals }}</div>
+      <div class="stat-label">Goals</div>
+    </div>
+    <div class="stat-card stat-card--navy">
+      <div class="stat-value">{{ detail.stats.shots }}</div>
+      <div class="stat-label">Shots</div>
+    </div>
+    <div class="stat-card stat-card--steel">
+      <div class="stat-value">{{ detail.stats.passes }}</div>
+      <div class="stat-label">Passes</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ detail.stats.key_passes }}</div>
+      <div class="stat-label">Key Passes</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ detail.stats.dribbles_completed }}</div>
+      <div class="stat-label">Dribbles</div>
+    </div>
+  </div>
+</ng-container>

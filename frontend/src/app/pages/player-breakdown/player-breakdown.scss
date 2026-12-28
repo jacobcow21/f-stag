@@ -1,0 +1,34 @@
+.text-muted  { color: var(--gray); font-size: 0.875rem; }
+
+.player-link {
+  font-weight: 600;
+  color: var(--navy);
+  &:hover { color: var(--steel); text-decoration: underline; }
+}
+
+.player-header {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.5rem;
+
+  &__avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--navy);
+    color: var(--white);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    flex-shrink: 0;
+  }
+
+  &__name {
+    font-size: 1.4rem;
+    margin-bottom: 0.4rem;
+  }
+}

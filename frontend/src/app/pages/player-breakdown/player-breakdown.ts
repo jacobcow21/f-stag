@@ -8,6 +8,7 @@ import { ApiService, Player, PlayerDetail } from '../../services/api.service';
   selector: 'app-player-breakdown',
   imports: [CommonModule, RouterLink],
   templateUrl: './player-breakdown.html',
+  styleUrl: './player-breakdown.scss',
 })
 export class PlayerBreakdown implements OnInit {
   private route = inject(ActivatedRoute);
