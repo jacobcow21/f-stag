@@ -1,9 +1,38 @@
-<section>
-  <h1>Soccer Tactical Analytics</h1>
-  <p>Expected Goals (xG) · Expected Threat (xT) · Tactical Visualizations</p>
-  <p>Powered by StatsBomb Open Data.</p>
-  <nav>
-    <a routerLink="/matches">Browse Matches</a>
-    <a routerLink="/players">Player Breakdown</a>
-  </nav>
+<section class="hero">
+  <div class="hero__content">
+    <div class="hero__eyebrow">Powered by StatsBomb Open Data</div>
+    <h1 class="hero__title">Soccer Tactical<br><span class="hero__title--accent">Analytics</span></h1>
+    <p class="hero__subtitle">
+      Professional-grade Expected Goals, Expected Threat, and tactical
+      visualizations built on real La Liga match data.
+    </p>
+    <div class="hero__actions">
+      <a routerLink="/matches" class="btn btn--accent">Browse Matches</a>
+      <a routerLink="/players" class="btn btn--outline">Player Breakdown</a>
+    </div>
+  </div>
+  <div class="hero__pitch"></div>
+</section>
+
+<section class="features">
+  <div class="feature-card">
+    <div class="feature-card__icon feature-card__icon--red">xG</div>
+    <h3>Expected Goals</h3>
+    <p>Logistic regression model trained on shot distance, angle, body part, and pressure. AUC 0.81 on La Liga 15/16.</p>
+  </div>
+  <div class="feature-card">
+    <div class="feature-card__icon feature-card__icon--steel">xT</div>
+    <h3>Expected Threat</h3>
+    <p>Grid-based possession value model across 96 pitch zones. Scores every pass and carry by the danger it creates.</p>
+  </div>
+  <div class="feature-card">
+    <div class="feature-card__icon feature-card__icon--navy">▦</div>
+    <h3>Tactical Breakdown</h3>
+    <p>Per-match event summaries with shots, passes, carries, dribbles, and pressures across every La Liga fixture.</p>
+  </div>
+</section>
+
+<section class="data-note">
+  <span class="data-note__label">Data</span>
+  StatsBomb Open Data — La Liga 2020/21 · Free for educational and non-commercial use
 </section>

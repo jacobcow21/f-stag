@@ -1,1 +1,171 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --navy:       #0A2463;
+  --red:        #FB3640;
+  --gray:       #605F5E;
+  --steel:      #247BA0;
+  --light:      #E2E2E2;
+  --white:      #ffffff;
+  --navy-dark:  #071a4a;
+  --steel-light:#d4eaf3;
+  --shadow:     0 2px 8px rgba(10, 36, 99, 0.10);
+  --radius:     6px;
+  --font:       'Inter', 'Segoe UI', system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  font-family: var(--font);
+  font-size: 15px;
+  background: var(--light);
+  color: var(--gray);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--steel);
+  text-decoration: none;
+  &:hover { text-decoration: underline; }
+}
+
+h1, h2, h3, h4 {
+  color: var(--navy);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+h1 { font-size: 2rem; }
+h2 { font-size: 1.4rem; }
+h3 { font-size: 1.1rem; }
+
+.card {
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.5rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--steel-light);
+  color: var(--steel);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.25rem;
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  border: none;
+  transition: opacity 0.15s, transform 0.1s;
+  text-decoration: none;
+  &:hover { opacity: 0.88; transform: translateY(-1px); text-decoration: none; }
+  &--primary { background: var(--navy); color: var(--white); }
+  &--accent  { background: var(--red);  color: var(--white); }
+  &--outline { background: transparent; border: 2px solid var(--navy); color: var(--navy); }
+}
+
+.page-header {
+  margin-bottom: 1.5rem;
+  h2 { margin-bottom: 0.25rem; }
+  p  { color: var(--gray); font-size: 0.9rem; }
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--steel);
+  font-size: 0.875rem;
+  margin-bottom: 1.25rem;
+  &:hover { text-decoration: underline; }
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+
+  thead {
+    background: var(--navy);
+    color: var(--white);
+    th {
+      padding: 0.75rem 1rem;
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.8rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--light);
+    transition: background 0.1s;
+    &:hover { background: #f4f8fb; }
+    td { padding: 0.7rem 1rem; }
+  }
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.stat-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1rem 1.25rem;
+  border-top: 3px solid var(--steel);
+
+  &--red   { border-top-color: var(--red); }
+  &--navy  { border-top-color: var(--navy); }
+  &--steel { border-top-color: var(--steel); }
+
+  .stat-value {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: var(--navy);
+    line-height: 1;
+    margin-bottom: 0.25rem;
+  }
+  .stat-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--gray);
+    font-weight: 600;
+  }
+}
+
+.loading-state, .error-state {
+  padding: 3rem;
+  text-align: center;
+  color: var(--gray);
+  font-size: 0.9rem;
+}
+.error-state { color: var(--red); }
+
+.score-chip {
+  display: inline-block;
+  font-weight: 800;
+  color: var(--navy);
+  background: var(--steel-light);
+  border-radius: 4px;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.95rem;
+  &:hover { background: var(--steel); color: var(--white); text-decoration: none; }
+}

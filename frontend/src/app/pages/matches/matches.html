@@ -1,56 +1,90 @@
-<section>
-  <a routerLink="/matches">&larr; All Matches</a>
+<div *ngIf="loading" class="loading-state">Loading matches…</div>
+<div *ngIf="error" class="error-state">{{ error }}</div>
 
-  <div *ngIf="loading">Loading...</div>
-  <div *ngIf="error">{{ error }}</div>
+<!-- Match list -->
+<ng-container *ngIf="!matchId && !loading && !error">
+  <div class="page-header">
+    <h2>Matches</h2>
+    <p>La Liga 2020/21 · StatsBomb Open Data</p>
+  </div>
 
-  <!-- Match list -->
-  <ng-container *ngIf="!matchId && !loading && !error">
-    <h2>Matches — La Liga 2020/21</h2>
+  <div class="card" style="padding: 0; overflow: hidden;">
     <table>
       <thead>
         <tr>
-          <th>Week</th>
+          <th>Wk</th>
           <th>Date</th>
           <th>Home</th>
-          <th>Score</th>
+          <th style="text-align:center">Score</th>
           <th>Away</th>
           <th>Stadium</th>
         </tr>
       </thead>
       <tbody>
         <tr *ngFor="let m of matches">
-          <td>{{ m.match_week }}</td>
-          <td>{{ m.match_date }}</td>
-          <td>{{ m.home_team }}</td>
-          <td>
-            <a [routerLink]="['/matches', m.match_id]">
+          <td><span class="badge">{{ m.match_week }}</span></td>
+          <td class="text-muted">{{ m.match_date }}</td>
+          <td class="team-name">{{ m.home_team }}</td>
+          <td style="text-align:center">
+            <a [routerLink]="['/matches', m.match_id]" class="score-chip">
               {{ m.home_score }} – {{ m.away_score }}
             </a>
           </td>
-          <td>{{ m.away_team }}</td>
-          <td>{{ m.stadium }}</td>
+          <td class="team-name">{{ m.away_team }}</td>
+          <td class="text-muted">{{ m.stadium }}</td>
         </tr>
       </tbody>
     </table>
-  </ng-container>
+  </div>
+</ng-container>
 
-  <!-- Match detail -->
-  <ng-container *ngIf="matchId && detail && !loading">
-    <h2>{{ detail.match.home_team }} {{ detail.match.home_score }} – {{ detail.match.away_score }} {{ detail.match.away_team }}</h2>
-    <p>{{ detail.match.match_date }} · {{ detail.match.stadium }} · Week {{ detail.match.match_week }}</p>
+<!-- Match detail -->
+<ng-container *ngIf="matchId && detail && !loading">
+  <a routerLink="/matches" class="back-link">← All Matches</a>
 
-    <h3>Event Summary</h3>
-    <table>
-      <thead><tr><th>Stat</th><th>Count</th></tr></thead>
-      <tbody>
-        <tr><td>Total Events</td><td>{{ detail.event_summary.total_events }}</td></tr>
-        <tr><td>Shots</td><td>{{ detail.event_summary.shots }}</td></tr>
-        <tr><td>Passes</td><td>{{ detail.event_summary.passes }}</td></tr>
-        <tr><td>Carries</td><td>{{ detail.event_summary.carries }}</td></tr>
-        <tr><td>Dribbles</td><td>{{ detail.event_summary.dribbles }}</td></tr>
-        <tr><td>Pressures</td><td>{{ detail.event_summary.pressures }}</td></tr>
-      </tbody>
-    </table>
-  </ng-container>
-</section>
+  <div class="scoreboard card">
+    <div class="scoreboard__team scoreboard__team--home">
+      <span class="scoreboard__team-name">{{ detail.match.home_team }}</span>
+      <span class="scoreboard__score scoreboard__score--home">{{ detail.match.home_score }}</span>
+    </div>
+    <div class="scoreboard__divider">–</div>
+    <div class="scoreboard__team scoreboard__team--away">
+      <span class="scoreboard__score scoreboard__score--away">{{ detail.match.away_score }}</span>
+      <span class="scoreboard__team-name">{{ detail.match.away_team }}</span>
+    </div>
+  </div>
+
+  <p class="match-meta">
+    {{ detail.match.match_date }} &nbsp;·&nbsp;
+    {{ detail.match.stadium }} &nbsp;·&nbsp;
+    Week {{ detail.match.match_week }}
+  </p>
+
+  <h3 style="margin-bottom: 0.9rem;">Event Summary</h3>
+  <div class="stat-grid">
+    <div class="stat-card stat-card--navy">
+      <div class="stat-value">{{ detail.event_summary.total_events }}</div>
+      <div class="stat-label">Total Events</div>
+    </div>
+    <div class="stat-card stat-card--red">
+      <div class="stat-value">{{ detail.event_summary.shots }}</div>
+      <div class="stat-label">Shots</div>
+    </div>
+    <div class="stat-card stat-card--steel">
+      <div class="stat-value">{{ detail.event_summary.passes }}</div>
+      <div class="stat-label">Passes</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ detail.event_summary.carries }}</div>
+      <div class="stat-label">Carries</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ detail.event_summary.dribbles }}</div>
+      <div class="stat-label">Dribbles</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ detail.event_summary.pressures }}</div>
+      <div class="stat-label">Pressures</div>
+    </div>
+  </div>
+</ng-container>

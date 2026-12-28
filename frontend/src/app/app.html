@@ -1,7 +1,18 @@
-<nav>
-  <a routerLink="/">Home</a>
-  <a routerLink="/matches">Matches</a>
-  <a routerLink="/players">Players</a>
-</nav>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a routerLink="/" class="site-header__logo">
+      <span class="site-header__logo-icon">⚽</span>
+      <span class="site-header__logo-text">Tactical<strong>Analytics</strong></span>
+    </a>
+    <nav class="site-header__nav">
+      <a routerLink="/matches" routerLinkActive="active">Matches</a>
+      <a routerLink="/players" routerLinkActive="active">Players</a>
+    </nav>
+  </div>
+</header>
 
-<router-outlet />
+<main class="site-main">
+  <div class="container">
+    <router-outlet />
+  </div>
+</main>
